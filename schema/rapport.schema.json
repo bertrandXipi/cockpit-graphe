@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cockpit-graphe/rapport/v1",
+  "title": "Rapport de fin de session",
+  "description": "Ce qu'une session Claude Code dépose quand elle s'arrête (livré, bloqué ou étape en cours). Validé par noyau.valider_rapport ; les règles conditionnelles sont dans allOf.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "projet", "etat", "resume", "verifie", "prochaine_etape"],
+  "properties": {
+    "version": {"const": 1},
+    "projet": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,80}$", "description": "Nom du dossier dans ~/Sites"},
+    "noeud": {"type": "string", "pattern": "^[a-z0-9-]{1,60}$", "description": "Identifiant du nœud du graphe (facultatif)"},
+    "session_id": {"type": "string", "pattern": "^[0-9a-f-]{36}$"},
+    "etat": {"enum": ["livré", "bloqué", "en cours"]},
+    "resume": {"type": "string", "minLength": 10, "maxLength": 400},
+    "livrable": {
+      "type": "object", "additionalProperties": false, "required": ["description", "chemin"],
+      "properties": {
+        "description": {"type": "string", "minLength": 3, "maxLength": 200},
+        "chemin": {"type": "string", "minLength": 2, "description": "Chemin absolu (doit exister) ou URL http(s)"}
+      }
+    },
+    "verifie": {
+      "type": "object", "additionalProperties": false, "required": ["fait", "preuve"],
+      "properties": {
+        "fait": {"type": "boolean"},
+        "preuve": {"type": "string", "maxLength": 600, "description": "Commande lancée et son résultat, capture, URL contrôlée… Obligatoire (≥ 10 caractères) si fait = true"}
+      }
+    },
+    "prochaine_etape": {"type": "string", "minLength": 3, "maxLength": 300},
+    "blocage": {
+      "type": "object", "additionalProperties": false, "required": ["raison", "besoin"],
+      "properties": {
+        "raison": {"type": "string", "minLength": 5, "maxLength": 300},
+        "besoin": {"type": "string", "minLength": 3, "maxLength": 300, "description": "Ce qu'il faut à la session pour repartir"}
+      }
+    },
+    "apprentissages": {
+      "type": "array", "maxItems": 10,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["texte", "type"],
+        "properties": {
+          "texte": {"type": "string", "minLength": 10, "maxLength": 300},
+          "type": {"enum": ["piège", "recette", "décision", "contexte"]}
+        }
+      }
+    },
+    "scratchpad": {
+      "type": "object", "maxProperties": 20,
+      "additionalProperties": {"type": ["string", "number", "boolean"]},
+      "description": "Variables clés à reporter dans le scratchpad du projet (chemin du build, port, URL de recette…)"
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"etat": {"const": "livré"}}}, "then": {"required": ["livrable"]}},
+    {"if": {"properties": {"etat": {"const": "bloqué"}}}, "then": {"required": ["blocage"]}}
+  ]
+}

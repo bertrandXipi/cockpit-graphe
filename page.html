@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="fr" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cockpit graphe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c96442'/%3E%3Ccircle cx='9' cy='16' r='3.5' fill='%23fff'/%3E%3Ccircle cx='23' cy='9' r='3.5' fill='%23fff'/%3E%3Ccircle cx='23' cy='23' r='3.5' fill='%23fff'/%3E%3Cpath d='M12 14.5L20 10M12 17.5L20 22' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E">
+<style>
+/* même charte que le cockpit (~/Sites/cockpit/page.html) : sémantique Apple, teintes de l'app Claude */
+:root{
+  --accent:#c96442; --accent-txt:#b4532f; --accent-doux:rgba(201,100,66,.10);
+  --l1:#141413; --l2:rgba(20,20,19,.68); --l3:rgba(20,20,19,.45);
+  --sep:rgba(31,30,29,.09); --sep-fort:rgba(31,30,29,.15);
+  --fond:#faf9f5; --cellule:#ffffff; --cellule-survol:rgba(31,30,29,.04);
+  --side:#f3f1ea; --side-sel:rgba(31,30,29,.07); --champ:rgba(31,30,29,.06);
+  --vert:#2f7d3a; --vert-doux:rgba(47,125,58,.12); --orange:#a8590f; --orange-doux:rgba(214,130,40,.15);
+  --rouge:#b3261e; --rouge-doux:rgba(179,38,30,.10); --violet:#6d4fc2; --violet-doux:rgba(109,79,194,.11); --bleu:#2b62b8; --bleu-doux:rgba(43,98,184,.10);
+  --ombre:0 0 0 .5px rgba(31,30,29,.09),0 1px 2px rgba(31,30,29,.04),0 6px 20px -10px rgba(31,30,29,.12);
+  --ombre-pop:0 0 0 .5px rgba(31,30,29,.12),0 14px 44px rgba(31,30,29,.18);
+  --scroll:rgba(31,30,29,.2); --verre:rgba(250,249,245,.86); --grille:rgba(31,30,29,.07);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --accent:#d97757; --accent-txt:#e08a6c; --accent-doux:rgba(217,119,87,.14);
+  --l1:#f5f4ef; --l2:rgba(245,244,239,.66); --l3:rgba(245,244,239,.42);
+  --sep:rgba(255,255,255,.07); --sep-fort:rgba(255,255,255,.11);
+  --fond:#262624; --cellule:#30302e; --cellule-survol:rgba(255,255,255,.04);
+  --side:#1f1e1d; --side-sel:rgba(255,255,255,.08); --champ:rgba(255,255,255,.07);
+  --vert:#7cc583; --vert-doux:rgba(124,197,131,.14); --orange:#e9a35b; --orange-doux:rgba(233,163,91,.15);
+  --rouge:#f08a80; --rouge-doux:rgba(240,138,128,.14); --violet:#b39cf0; --violet-doux:rgba(179,156,240,.14); --bleu:#7fa8ec; --bleu-doux:rgba(127,168,236,.14);
+  --ombre:0 0 0 .5px rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.25);
+  --ombre-pop:0 0 0 .5px rgba(255,255,255,.09),0 18px 50px rgba(0,0,0,.5);
+  --scroll:rgba(255,255,255,.2); --verre:rgba(38,38,36,.88); --grille:rgba(255,255,255,.05);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--fond);color:var(--l1);font:14.5px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;letter-spacing:-.003em}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:default}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+::-webkit-scrollbar{width:11px;height:11px;background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:10px;border:3px solid transparent;background-clip:content-box}
+:hover::-webkit-scrollbar-thumb{background-color:var(--scroll)}
+
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);height:100vh}
+.side{background:var(--side);display:flex;flex-direction:column;min-height:0;border-right:.5px solid var(--sep-fort)}
+.side-tete{height:52px;flex:none;display:flex;align-items:center;gap:9px;padding:0 18px;font-weight:650;font-size:14px}
+.side-tete .logo{width:22px;height:22px;border-radius:6px;background:var(--accent);display:grid;place-items:center;color:#fff}
+.side-tete .logo svg{width:14px;height:14px}
+.side-corps{flex:1;overflow:auto;padding:0 10px 10px}
+.side-titre{font-size:13px;font-weight:500;color:var(--l3);padding:16px 8px 4px}
+.item{display:flex;align-items:center;gap:10px;width:100%;height:34px;border:0;background:none;padding:0 8px;border-radius:6px;text-align:left;color:var(--l1);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item svg{color:var(--l2)}
+.item:hover{background:var(--cellule-survol)}
+.item.actif{background:var(--side-sel)}
+.item.actif svg{color:var(--l1)}
+.item .nb{margin-left:auto;font-size:12px;color:var(--l3);font-variant-numeric:tabular-nums}
+.item .nb.chaud{color:#fff;background:var(--accent);border-radius:9px;padding:0 6px;font-weight:600;font-size:11px;line-height:17px}
+.side-pied{padding:10px 14px 12px;border-top:.5px solid var(--sep);font-size:12.5px;color:var(--l3)}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--fond) radial-gradient(var(--grille) 1px,transparent 1.2px) 0 0/22px 22px}
+.barre{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px 0 22px;border-bottom:.5px solid var(--sep-fort)}
+.barre h1{font-size:16.5px;font-weight:650;margin:0;letter-spacing:-.01em}
+.barre .sous{font-size:13.5px;color:var(--l3)}
+.esp{flex:1}
+.defile{flex:1;overflow:auto;min-height:0}
+.vue{max-width:1020px;margin:0 auto;padding:10px 34px 70px}
+.grand-titre{font-family:ui-serif,"New York","Tiempos Headline",Georgia,serif;font-size:32px;font-weight:400;letter-spacing:-.015em;margin:18px 0 4px;line-height:1.15}
+.resume{color:var(--l2);font-size:15.5px;margin-bottom:22px}
+.section{margin:26px 0 8px;display:flex;align-items:baseline;gap:8px}
+.section h2{font-size:14.5px;font-weight:650;margin:0}
+.section .compte{font-size:13px;color:var(--l3)}
+.groupe{background:var(--cellule);border-radius:11px;box-shadow:var(--ombre);overflow:hidden}
+.cel{display:flex;align-items:center;gap:12px;padding:10px 14px;position:relative;min-height:44px}
+.cel + .cel::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--sep)}
+.cel.cliq:hover{background:var(--cellule-survol)}
+.cel .corps{flex:1;min-width:0}
+.cel .t{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cel .s{font-size:13.5px;color:var(--l2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cel .s2{font-size:13px;color:var(--l3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cel .fin{display:flex;gap:6px;align-items:center;color:var(--l3);font-size:13px;white-space:nowrap}
+.vide{padding:12px 14px;color:var(--l3)}
+.point{width:8px;height:8px;border-radius:50%;flex:none}
+.badge{display:inline-flex;align-items:center;gap:5px;height:21px;font-size:12px;font-weight:600;padding:0 7px;border-radius:5px;background:var(--champ);color:var(--l2);white-space:nowrap}
+.badge.vert{background:var(--vert-doux);color:var(--vert)} .badge.orange{background:var(--orange-doux);color:var(--orange)}
+.badge.rouge{background:var(--rouge-doux);color:var(--rouge)} .badge.violet{background:var(--violet-doux);color:var(--violet)} .badge.bleu{background:var(--bleu-doux);color:var(--bleu)}
+.pale{color:var(--l3)}
+.btn{height:30px;padding:0 12px;border-radius:7px;border:0;background:var(--champ);color:var(--l1);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:transform .08s}
+.btn:hover{filter:brightness(.96)} .btn:active{transform:scale(.95)}
+.btn.prim{background:var(--accent);color:#fff}
+
+/* tuiles du haut */
+.tuiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.tuile{background:var(--cellule);border-radius:11px;box-shadow:var(--ombre);padding:12px 14px;border:0;text-align:left}
+.tuile:hover{background:var(--cellule-survol)}
+.tuile.on{box-shadow:0 0 0 1.5px var(--accent),var(--ombre)}
+.tuile .n{font-size:27px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+.tuile .l{font-size:13.5px;color:var(--l2);display:flex;align-items:center;gap:6px;margin-top:3px}
+
+/* trois colonnes : livré / bloqué / non vérifié */
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.trois .section{margin-top:18px}
+.trois>div{min-width:0}
+
+/* flux */
+.flux{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:10px;overflow-x:auto;padding-bottom:4px}
+.colonne{background:var(--champ);border-radius:11px;padding:8px;min-height:120px}
+.colonne h3{margin:2px 4px 8px;font-size:13.5px;font-weight:600;display:flex;gap:6px;align-items:center}
+.colonne h3 .c{margin-left:auto;color:var(--l3);font-weight:500}
+.colonne.plein h3 .c{color:var(--rouge);font-weight:650}
+.carte-n{background:var(--cellule);border-radius:8px;box-shadow:var(--ombre);padding:9px 11px;margin-bottom:6px;font-size:14px}
+.carte-n:hover{background:var(--cellule-survol)}
+.carte-n small{display:block;color:var(--l3);font-size:12.5px;margin-top:2px}
+.toile{background:var(--cellule);border-radius:11px;box-shadow:var(--ombre);overflow-x:auto;padding:12px}
+svg.dag text{fill:var(--l1);font-size:12px} svg.dag .lien{stroke:var(--l3);fill:none;stroke-width:1.2}
+
+/* formulaire */
+.form{padding:14px;display:grid;gap:10px}
+.form label{font-size:12.5px;font-weight:600;color:var(--l3);display:block;margin-bottom:3px}
+.form input,.form textarea{width:100%;border:0;outline:none;border-radius:8px;background:var(--champ);padding:8px 11px;font-size:14.5px}
+.form textarea{resize:vertical;min-height:60px;line-height:1.45}
+.form .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* inspecteur */
+.inspect{position:fixed;top:60px;right:12px;bottom:12px;width:460px;z-index:21;background:var(--verre);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);border-radius:14px;box-shadow:var(--ombre-pop);overflow:auto;padding:18px 18px 22px;opacity:0;transform:translateX(16px) scale(.99);pointer-events:none;transition:opacity .16s,transform .2s}
+.inspect.on{opacity:1;transform:none;pointer-events:auto}
+.inspect h2{margin:2px 0 0;font-size:21px;font-weight:700;letter-spacing:-.015em;word-break:break-word}
+.inspect dt{font-size:12px;font-weight:600;color:var(--l3);margin-top:14px}
+.inspect dd{margin:3px 0 0;line-height:1.5}
+.inspect pre{white-space:pre-wrap;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--l2);background:var(--champ);border-radius:8px;padding:10px;max-height:260px;overflow:auto;margin:4px 0 0}
+.inspect .mini{background:var(--cellule);border-radius:9px;box-shadow:var(--ombre);padding:8px 10px;margin-top:6px;font-size:14px}
+.inspect .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+code{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--l2);word-break:break-all}
+
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--l1);color:var(--fond);padding:8px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;z-index:40;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%)}
+
+/* toile nodale */
+.vue.plein{max-width:none;padding:0;height:100%}
+.defile.fixe{overflow:hidden}
+.atelier{display:grid;grid-template-columns:250px minmax(0,1fr);height:100%}
+.bac{border-right:.5px solid var(--sep-fort);padding:14px 12px;overflow:auto;background:var(--fond)}
+.bac-titre{font-size:13.5px;font-weight:600;color:var(--l3);margin-bottom:4px}
+.bac-aide{font-size:13.5px;color:var(--l3);margin-bottom:10px;line-height:1.4}
+.jeton{display:flex;align-items:center;gap:8px;background:var(--cellule);border-radius:9px;box-shadow:var(--ombre);padding:7px 6px 7px 10px;margin-bottom:6px;cursor:grab}
+.jeton .corps{flex:1;min-width:0}.jeton .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jeton .s{font-size:12.5px;color:var(--l3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.ico{width:26px;padding:0;justify-content:center;background:none;color:var(--l2)}.btn.ico:hover{background:var(--champ)}
+.toile-n{position:relative;overflow:hidden;height:100%;cursor:grab;touch-action:none;background:radial-gradient(var(--grille) 1px,transparent 1.2px) 0 0/22px 22px}
+.toile-n.tire{cursor:grabbing}
+.monde{position:absolute;left:0;top:0;transform-origin:0 0}
+.fils{position:absolute;left:0;top:0;overflow:visible}
+.lien{fill:none;stroke:var(--l2);stroke-width:1.8;marker-end:url(#fl)}
+.lien.fait{stroke:var(--vert)} .lien.bloque{stroke:var(--rouge);stroke-dasharray:5 4} .lien.sel{stroke:var(--accent);stroke-width:2.2}
+.lien.temp{stroke:var(--accent);stroke-dasharray:4 4;marker-end:none}
+.lien-zone{fill:none;stroke:transparent;stroke-width:14;cursor:pointer;pointer-events:stroke}
+.lien-x{cursor:pointer}.lien-x circle{fill:var(--cellule);stroke:var(--accent);stroke-width:1.2}.lien-x path{stroke:var(--accent);stroke-width:1.6;stroke-linecap:round}
+.boite{position:absolute;width:280px;height:128px;background:var(--cellule);border-radius:12px;box-shadow:var(--ombre);padding:10px 12px;cursor:default;user-select:none;-webkit-user-select:none;transition:box-shadow .15s}
+.boite:hover{box-shadow:var(--ombre-pop)}
+.boite.sel{box-shadow:0 0 0 1.5px var(--accent),var(--ombre-pop)}
+.boite.cible{box-shadow:0 0 0 2px var(--accent),var(--ombre-pop)}
+.boite.porte{box-shadow:var(--ombre-pop);transform:scale(1.015);cursor:grabbing}
+.b-tete{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.b-titre{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-ligne{font-size:13px;color:var(--l2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;line-height:1.55}
+.b-ligne.txt{display:block}
+.edit-p{width:100%;border:0;outline:none;border-radius:8px;background:var(--champ);padding:8px 11px;font-size:14px;line-height:1.45;margin-top:5px;resize:vertical}
+.vue .actions{display:flex;gap:6px;flex-wrap:wrap}
+.b-lancer{margin-left:auto;height:24px;padding:0 10px;font-size:13px;background:var(--accent);color:#fff}
+.segment{display:inline-flex;background:var(--champ);border-radius:7px;padding:2px;gap:2px}
+.segment button{border:0;background:none;border-radius:5px;padding:4px 12px;font-size:13.5px;color:var(--l2)}
+.segment button.on{background:var(--cellule);color:var(--l1);box-shadow:var(--ombre)}
+.b-pied{position:absolute;left:12px;right:12px;bottom:9px;display:flex;gap:5px}
+.boite.vit .point.vivant{animation:pouls 1.6s ease-in-out infinite}
+@keyframes pouls{50%{opacity:.35}}
+.port{position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--cellule);box-shadow:0 0 0 1.3px var(--l3)}
+.port.entree{left:-6px} .port.sortie{right:-6px;cursor:crosshair}
+.port.sortie:hover{box-shadow:0 0 0 2px var(--accent);background:var(--accent-doux)}
+.outils-toile{position:absolute;top:12px;left:12px;z-index:3;display:flex;gap:4px;align-items:center;background:var(--verre);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:10px;box-shadow:var(--ombre);padding:4px}
+.sep-o{width:.5px;height:18px;background:var(--sep-fort);margin:0 3px}
+.bandeau{position:relative;z-index:3;margin:60px 12px -48px;display:flex;gap:8px;align-items:center;background:var(--verre);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:10px;box-shadow:var(--ombre);padding:9px 12px;font-size:14px;max-width:760px}
+.bandeau+.bandeau{margin-top:52px}
+.toile-vide{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+
+@media (max-width:900px){.atelier{grid-template-columns:1fr}.bac{display:none}}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr} .side{display:none}
+  .vue{padding:8px 16px 60px} .tuiles{grid-template-columns:repeat(2,1fr)} .trois{grid-template-columns:1fr}
+  .flux{grid-template-columns:repeat(6,150px)} .inspect{left:8px;right:8px;width:auto;top:56px}
+  .form .duo{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side">
+    <div class="side-tete"><span class="logo"><svg class="i" viewBox="0 0 24 24" style="stroke:#fff"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 11 15.7 7M8.3 13l7.4 4"/></svg></span>Cockpit graphe</div>
+    <div class="side-corps" id="nav"></div>
+    <div class="side-pied" id="maj">—</div>
+  </nav>
+  <div class="main">
+    <div class="barre"><h1 id="titre-barre"></h1><span class="sous" id="sous"></span><span class="esp"></span><a class="btn" href="http://127.0.0.1:8780" target="_blank" rel="noopener">Cockpit</a></div>
+    <div class="defile"><div class="vue" id="vue"></div></div>
+  </div>
+</div>
+<aside class="inspect" id="inspect"></aside>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const age=t=>{const s=Date.now()/1000-t;return s<60?"à l'instant":s<3600?Math.round(s/60)+" min":s<86400?Math.round(s/3600)+" h":Math.round(s/86400)+" j"};
+const P_ICO={
+  vue:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  graphe:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 11 15.7 7M8.3 13l7.4 4"/>',
+  flux:'<path d="M4 6h16M4 12h10M4 18h6"/>', memoire:'<path d="M12 3a6 6 0 0 0-4 10.5V17h8v-3.5A6 6 0 0 0 12 3zM9 21h6"/>',
+  journal:'<path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/>', amelio:'<path d="M4 17l5-5 4 4 7-8M15 8h5v5"/>', plus:'<path d="M12 5v14M5 12h14"/>', fermer:'<path d="M6 6l12 12M18 6 6 18"/>'};
+const ico=k=>`<svg class="i" viewBox="0 0 24 24">${P_ICO[k]}</svg>`;
+const RAP={"livré":["vert","Livré"],"bloqué":["rouge","Bloqué"],"en cours":["bleu","En cours"]};
+const NE={en_attente:["","En attente"],pret:["bleu","Prêt"],actif:["orange","Actif"],a_valider:["violet","À valider"],termine:["vert","Terminé"],bloque:["rouge","Bloqué"]};
+const SE={travaille:["bleu","travaille"],a_toi:["orange","t'attend"],feu_vert:["orange","feu vert demandé"],shell:["","shell"]};
+const ALT={confiance:["orange","À toi"],orpheline:["orange","Session fermée"],a_lancer:["bleu","À lancer"],doublon:["orange","Doublon"],attente:["orange","Attente"],bloque:["rouge","Bloqué"],non_verifie:["violet","Non vérifié"],wip:["rouge","WIP"],dependance:["rouge","Dépendance"]};
+const COUL={vert:"var(--vert)",rouge:"var(--rouge)",bleu:"var(--bleu)",orange:"var(--orange)",violet:"var(--violet)","":"var(--l3)"};
+const VUES={vue:["Vue d'ensemble","vue"],graphe:["Graphe","graphe"],flux:["Flux et WIP","flux"],memoire:["Mémoire","memoire"],amelio:["Amélioration","amelio"],journal:["Journal","journal"]};
+let E=null, VUE=(()=>{try{return localStorage.getItem("graphe-vue")||"vue"}catch(e){return "vue"}})(), FILTRE=null;
+const POST=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json","X-Graphe":"1"},body:JSON.stringify(b)}).then(r=>r.json());
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),3200)}
+const badge=(c,t)=>`<span class="badge ${c}">${esc(t)}</span>`;
+
+function cat(p){const r=p.rapport;if(!r)return"sans";if(r.etat==="bloqué")return"bloque";if(r.etat==="livré")return r.verifie?"livre":"nonverif";return"encours"}
+
+async function charger(){
+  try{E=await (await fetch("/api/etat")).json()}catch(e){$("#maj").textContent="Serveur injoignable";return}
+  rendre();
+}
+function rendre(){
+  const al=E.alertes.length, refus=E.refus.length;
+  const nb={vue:[al,true],graphe:[E.noeuds.length],flux:[E.noeuds.filter(n=>n.etat==="actif").length+"/"+E.wip_max],memoire:[E.projets.reduce((s,p)=>s+p.memoire,0)],amelio:[E.propositions||0,true],journal:[refus]};
+  $("#nav").innerHTML=`<div class="side-titre">Pilotage</div>`+Object.entries(VUES).map(([k,[t,i]])=>`<button class="item ${k===VUE?"actif":""}" data-vue="${k}">${ico(i)}<span>${t}</span><span class="nb ${nb[k][1]&&nb[k][0]?"chaud":""}">${nb[k][0]||""}</span></button>`).join("");
+  $$("[data-vue]").forEach(b=>b.onclick=()=>{VUE=b.dataset.vue;try{localStorage.setItem("graphe-vue",VUE)}catch(e){};fermer();rendre();$(".defile").scrollTop=0});
+  $("#maj").textContent=(E.cockpit?"":"Cockpit 8780 injoignable · ")+"Mis à jour à "+new Date(E.t*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  $("#titre-barre").textContent=VUES[VUE][0];
+  $("#vue").innerHTML={vue:vueEnsemble,graphe:vueGraphe,flux:vueFlux,memoire:vueMemoire,amelio:vueAmelio,journal:vueJournal}[VUE]();
+  if(VUE==="amelio") brancherAm();
+  $("#vue").classList.toggle("plein",VUE==="graphe"); $(".defile").classList.toggle("fixe",VUE==="graphe");
+  if(VUE==="graphe") brancherToile();
+  $$("[data-p]").forEach(t=>t.onclick=()=>ouvrirProjet(t.dataset.p));
+  $$("[data-n]").forEach(t=>t.onclick=()=>ouvrirNoeud(t.dataset.n));
+  $$("[data-f]").forEach(b=>b.onclick=()=>{FILTRE=FILTRE===b.dataset.f?null:b.dataset.f;rendre()});
+  const f=$("#form"); if(f) f.onsubmit=creer;
+}
+
+/* ---------- vue d'ensemble : en un écran, qui a livré, qui est bloqué, ce qui n'est pas vérifié ---------- */
+function celProjet(p,detail){
+  const r=p.rapport, ses=p.sessions.map(s=>`<span class="point" title="${esc(s.nom)} ${esc((SE[s.etat]||["",s.etat])[1])}" style="background:${COUL[(SE[s.etat]||[""])[0]]}"></span>`).join("");
+  const sous=detail==="bloque"&&r&&r.blocage?`${r.blocage.raison} → ${r.blocage.besoin}`:detail==="livre"&&r?("Preuve : "+r.preuve):r?r.resume:"Aucun rapport déposé";
+  return `<div class="cel cliq" data-p="${esc(p.projet)}"><div class="corps"><div class="t">${esc(p.projet)}</div><div class="s">${esc(sous)}</div>${r&&r.livrable?`<div class="s2">${esc(r.livrable.chemin)}</div>`:""}</div><div class="fin">${ses}${r?age(r.t):""}</div></div>`;
+}
+function vueEnsemble(){
+  const P=E.projets, grp=k=>P.filter(p=>cat(p)===k);
+  const T=[["livre","Livrés et vérifiés","vert"],["nonverif","Livrés non vérifiés","violet"],["bloque","Bloqués","rouge"],["encours","En cours","bleu"],["sans","Sans rapport",""]];
+  const vivantes=P.reduce((s,p)=>s+p.sessions.length,0);
+  const col=(k,t,c)=>{const L=grp(k);return `<div><div class="section"><span class="point" style="background:${COUL[c]}"></span><h2>${t}</h2><span class="compte">${L.length}</span></div><div class="groupe">${L.map(p=>celProjet(p,k)).join("")||'<div class="vide">Aucun.</div>'}</div></div>`};
+  const liste=FILTRE?P.filter(p=>cat(p)===FILTRE):P;
+  $("#sous").textContent=`${vivantes} session${vivantes>1?"s":""} ouverte${vivantes>1?"s":""} · ${P.length} projets`;
+  return `<div class="grand-titre">Où en sont les sessions</div><div class="resume">Le dernier rapport de chaque projet, validé par le schéma. Clique un projet pour son historique et sa mémoire.</div>
+  <div class="tuiles">${T.map(([k,t,c])=>`<button class="tuile ${FILTRE===k?"on":""}" data-f="${k}"><div class="n">${grp(k).length}</div><div class="l"><span class="point" style="background:${COUL[c]}"></span>${t}</div></button>`).join("")}</div>
+  ${E.alertes.length?`<div class="section"><h2>À regarder</h2><span class="compte">${E.alertes.length}</span></div><div class="groupe">${E.alertes.map(a=>`<div class="cel ${a.projet?"cliq":""}" ${a.projet?`data-p="${esc(a.projet)}"`:""}>${badge(...ALT[a.type]||["",a.type])}<div class="corps"><div class="t">${esc(a.projet||"Graphe")}</div><div class="s">${esc(a.texte)}</div></div></div>`).join("")}</div>`:""}
+  <div class="trois">${col("livre","Livré","vert")}${col("bloque","Bloqué","rouge")}${col("nonverif","Non vérifié","violet")}</div>
+  <div class="section"><h2>${FILTRE?T.find(x=>x[0]===FILTRE)[1]:"Tous les projets"}</h2><span class="compte">${liste.length}</span></div>
+  <div class="groupe">${liste.map(p=>{const r=p.rapport;return `<div class="cel cliq" data-p="${esc(p.projet)}"><div class="corps"><div class="t">${esc(p.projet)}</div><div class="s">${r?esc(r.resume):'<span class="pale">Aucun rapport</span>'}</div>${r?`<div class="s2">Suite : ${esc(r.prochaine)}</div>`:""}</div><div class="fin">${p.sessions.map(s=>badge((SE[s.etat]||[""])[0],(SE[s.etat]||["",s.etat])[1])).join("")}${r?badge(RAP[r.etat][0],RAP[r.etat][1]):""}${r&&r.etat==="livré"?badge(r.verifie?"vert":"violet",r.verifie?"vérifié":"non vérifié"):""}${p.memoire?`<span title="apprentissages">${ico("memoire")}${p.memoire}</span>`:""}</div></div>`}).join("")||'<div class="vide">Rien.</div>'}</div>`;
+}
+
+/* ---------- toile nodale : une boîte par tâche/session, des flèches = « attend la fin de » ---------- */
+const BW=280, BH=128;
+let T={x:40,y:76,z:1}, GESTE=null, LIEN_SEL=null, SEL=null;
+try{const m=JSON.parse(localStorage.getItem("graphe-toile")||"null");if(m)T=m}catch(e){}
+const memoT=()=>{try{localStorage.setItem("graphe-toile",JSON.stringify(T))}catch(e){}};
+function positions(){
+  const N=E.noeuds, niv={}, prof=(id,vu=new Set())=>{if(niv[id]!=null)return niv[id];if(vu.has(id))return 0;vu.add(id);const n=N.find(x=>x.id===id);return niv[id]=n&&n.entrees.length?1+Math.max(...n.entrees.map(e=>prof(e,vu))):0};
+  N.forEach(n=>prof(n.id)); const rang={}, pos={};
+  N.forEach(n=>{const c=niv[n.id];rang[c]=(rang[c]||0)+1;pos[n.id]=n.x!=null?{x:n.x,y:n.y}:{x:c*(BW+90),y:(rang[c]-1)*(BH+40)}});
+  return pos;
+}
+const propre=t=>String(t||"").replace(/<\/?[a-z_]+[^>]*>/gi,"").split("\n").map(x=>x.trim()).find(Boolean)||"";
+function sessionDe(n){return n.session_id?E.sessions.find(s=>s.session===n.session_id):null}
+function boite(n,p){
+  const [c,t]=NE[n.etat], s=sessionDe(n), r=n.rapport, ctl=n.controle;
+  const se=s?(SE[s.etat]||["",s.etat]):null;
+  return `<div class="boite ${SEL===n.id?"sel":""} ${s&&s.etat==="travaille"?"vit":""}" data-b="${n.id}" style="left:${p.x}px;top:${p.y}px">
+    <span class="port entree" data-port-in="${n.id}" title="Entrée : ce que cette tâche attend"></span>
+    <span class="port sortie" data-port-out="${n.id}" title="Tire une flèche vers la tâche qui doit attendre celle-ci"></span>
+    <div class="b-tete"><span class="point" style="background:${COUL[c]}"></span><span class="b-titre">${esc(n.titre)}</span></div>
+    <div class="b-ligne txt" title="${esc(n.sortie||n.consigne)}">${n.titre!==n.projet?esc(n.projet)+" · ":""}${esc(propre(n.sortie?"→ "+n.sortie:n.consigne))}</div>
+    <div class="b-ligne">${s?`<span class="point vivant" style="background:${COUL[se[0]]}"></span>Session ${esc(se[1])}${s.depuis?" · "+age(s.depuis):""}`:n.session_id?(n.etat==="actif"?'<span class="point" style="background:var(--orange)"></span><span style="color:var(--orange)">Session fermée : à relancer</span>':'<span class="pale">Session fermée</span>'):'<span class="pale">Pas de session</span>'}</div>
+    <div class="b-ligne">${r?`${esc(RAP[r.etat][1])}${r.etat==="livré"?(r.verifie?" · vérifié":" · non vérifié"):""} · ${age(r.t)}`:'<span class="pale">Aucun rapport</span>'}</div>
+    <div class="b-pied">${badge(c,t)}${n.enchainer==="auto"?badge("","auto"):""}${ctl?badge(ctl.bilan==="vert"?"vert":ctl.bilan==="rouge"?"rouge":"",ctl.bilan==="vert"?"grille ok":ctl.bilan==="rouge"?"grille en échec":"grille en attente"):""}${n.etat==="pret"||(n.etat==="actif"&&n.session_id&&!s)?`<button class="btn b-lancer" data-lancer="${n.id}">${n.etat==="pret"?"Lancer":"Relancer"}</button>`:""}</div>
+  </div>`;
+}
+function chemin(a,b){const x1=a.x+BW,y1=a.y+BH/2,x2=b.x,y2=b.y+BH/2,d=Math.max(40,Math.abs(x2-x1)/2);return `M${x1},${y1} C${x1+d},${y1} ${x2-d},${y2} ${x2},${y2}`}
+function liens(pos){
+  let s="";
+  E.noeuds.forEach(n=>n.entrees.forEach(e=>{const a=pos[e],b=pos[n.id];if(!a||!b)return;
+    const src=E.noeuds.find(x=>x.id===e), cle=e+">"+n.id, cl=src.etat==="termine"?"fait":src.etat==="bloque"?"bloque":"";
+    s+=`<path class="lien ${cl} ${LIEN_SEL===cle?"sel":""}" d="${chemin(a,b)}"/><path class="lien-zone" data-lien="${cle}" d="${chemin(a,b)}"/>`;
+    if(LIEN_SEL===cle){const mx=(a.x+BW+b.x)/2,my=(a.y+b.y)/2+BH/2;s+=`<g class="lien-x" data-delier="${cle}" transform="translate(${mx},${my})"><circle r="10"/><path d="M-3.5,-3.5L3.5,3.5M3.5,-3.5L-3.5,3.5"/></g>`}
+  }));
+  return s;
+}
+function vueGraphe(){
+  const libres=E.sessions.filter(s=>!E.noeuds.some(n=>n.session_id===s.session));
+  $("#sous").textContent=`${E.noeuds.length} boîte${E.noeuds.length>1?"s":""} · ${E.noeuds.filter(n=>n.etat==="actif").length}/${E.wip_max} actives`;
+  return `<div class="atelier">
+   <div class="bac"><div class="bac-titre">Sessions ouvertes</div><div class="bac-aide">Glisse une session sur la toile pour en faire une boîte.</div>
+    ${libres.map(s=>{const se=SE[s.etat]||["",s.etat];return `<div class="jeton" draggable="true" data-jeton="${s.session}"><span class="point" style="background:${COUL[se[0]]}"></span><div class="corps"><div class="t">${esc(s.projet)}</div><div class="s">${esc(s.nom)} · ${esc(se[1])}</div></div><button class="btn ico" data-poser="${s.session}" title="Poser sur la toile">${ico("plus")}</button></div>`}).join("")||'<div class="bac-aide">Toutes les sessions sont sur la toile.</div>'}
+    <div class="bac-titre" style="margin-top:14px">Légende</div>
+    <div class="bac-aide">Une flèche A → B veut dire : B attend que A soit terminée. Tire-la depuis le rond de droite de A. Quand A est vérifiée, B passe en « Prêt » : tu cliques Lancer, ou elle part seule si elle est réglée sur « Lancer seule ». Clique une flèche pour la retirer.</div>
+   </div>
+   <div class="toile-n" id="toile">
+    <div class="outils-toile"><button class="btn" data-vide>${ico("plus")}Boîte vide</button><button class="btn" data-ranger>Ranger</button><button class="btn" data-modeles>Modèles</button><span class="sep-o"></span><button class="btn ico" data-zoom="-1">−</button><button class="btn" data-zoom="0" style="min-width:52px;justify-content:center">${Math.round(T.z*100)} %</button><button class="btn ico" data-zoom="1">+</button></div>
+    ${E.alertes.filter(a=>["confiance","orpheline","a_lancer"].includes(a.type)).map(a=>`<div class="bandeau">${badge(...ALT[a.type])}<span>${esc(a.texte)}</span></div>`).join("")}
+    ${E.noeuds.length?"":`<div class="toile-vide"><div class="grand-titre" style="font-size:24px">Toile vide</div><div class="resume">Glisse une session depuis la gauche, ou crée une boîte vide.</div></div>`}
+    <div class="monde" id="monde" style="transform:translate(${T.x}px,${T.y}px) scale(${T.z})"></div>
+   </div></div>`;
+}
+const fils=pos=>`<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1L9,5L0,9z" style="fill:var(--l2)"/></marker></defs>${liens(pos)}<path id="fil-temp" class="lien temp" d=""/>`;
+function dessinerToile(){
+  const m=$("#monde"); if(!m) return;
+  const pos=positions(); m._pos=pos;
+  const w=Math.max(800,...Object.values(pos).map(p=>p.x+BW+200)), h=Math.max(500,...Object.values(pos).map(p=>p.y+BH+200));
+  m.innerHTML=`<svg class="fils" width="${w}" height="${h}">${fils(pos)}</svg>`+E.noeuds.map(n=>boite(n,pos[n.id])).join("");
+}
+function versMonde(ev){const r=$("#toile").getBoundingClientRect();return {x:(ev.clientX-r.left-T.x)/T.z,y:(ev.clientY-r.top-T.y)/T.z}}
+function appliquerT(){const m=$("#monde");if(m)m.style.transform=`translate(${T.x}px,${T.y}px) scale(${T.z})`;const z=$('[data-zoom="0"]');if(z)z.textContent=Math.round(T.z*100)+" %";memoT()}
+function brancherToile(){
+  const toile=$("#toile"); if(!toile) return;
+  dessinerToile();
+  toile.onpointerdown=ev=>{
+    const lz=ev.target.closest("[data-lancer]"); if(lz){ev.stopPropagation();lancer(lz.dataset.lancer,lz);return}
+    const out=ev.target.closest("[data-port-out]"), b=ev.target.closest("[data-b]"), zone=ev.target.closest("[data-lien]"), x=ev.target.closest("[data-delier]");
+    if(ev.target.closest(".outils-toile")) return;
+    if(x){const [s,c]=x.dataset.delier.split(">");LIEN_SEL=null;POST("/api/noeud/delier",{source:s,cible:c}).then(j=>{if(j.erreur)toast(j.erreur);else toast("Flèche retirée");charger()});return}
+    if(zone){LIEN_SEL=LIEN_SEL===zone.dataset.lien?null:zone.dataset.lien;dessinerToile();return}
+    toile.setPointerCapture(ev.pointerId);
+    if(out){GESTE={type:"fil",source:out.dataset.portOut,dep:$("#monde")._pos[out.dataset.portOut]};return}
+    if(b){const p=$("#monde")._pos[b.dataset.b], m=versMonde(ev);GESTE={type:"boite",id:b.dataset.b,el:b,dx:m.x-p.x,dy:m.y-p.y,bouge:false,sx:ev.clientX,sy:ev.clientY};return}
+    if(LIEN_SEL){LIEN_SEL=null;dessinerToile()}
+    GESTE={type:"pan",sx:ev.clientX-T.x,sy:ev.clientY-T.y}; toile.classList.add("tire");
+  };
+  toile.onpointermove=ev=>{
+    if(!GESTE) return;
+    if(GESTE.type==="pan"){T.x=ev.clientX-GESTE.sx;T.y=ev.clientY-GESTE.sy;appliquerT();return}
+    const m=versMonde(ev);
+    if(GESTE.type==="boite"){
+      if(!GESTE.bouge&&Math.hypot(ev.clientX-GESTE.sx,ev.clientY-GESTE.sy)<4) return;
+      GESTE.bouge=true; const p=$("#monde")._pos[GESTE.id]; p.x=Math.round(m.x-GESTE.dx); p.y=Math.round(m.y-GESTE.dy);
+      GESTE.el.style.left=p.x+"px"; GESTE.el.style.top=p.y+"px"; GESTE.el.classList.add("porte");
+      $("#monde svg.fils").innerHTML=fils($("#monde")._pos);
+      return;
+    }
+    if(GESTE.type==="fil"){const a=GESTE.dep;$("#fil-temp").setAttribute("d",chemin(a,{x:m.x,y:m.y-BH/2}));
+      $$(".boite.cible").forEach(x=>x.classList.remove("cible")); const sous=document.elementFromPoint(ev.clientX,ev.clientY), b=sous&&sous.closest("[data-b]"); if(b&&b.dataset.b!==GESTE.source) b.classList.add("cible")}
+  };
+  toile.onpointerup=ev=>{
+    const g=GESTE; GESTE=null; toile.classList.remove("tire"); if(!g) return;
+    if(g.type==="boite"){
+      if(g.bouge){const p=$("#monde")._pos[g.id];g.el.classList.remove("porte");POST("/api/noeud/placer",{id:g.id,x:p.x,y:p.y}).then(()=>{const n=E.noeuds.find(x=>x.id===g.id);if(n){n.x=p.x;n.y=p.y}})}
+      else {SEL=g.id;$$(".boite.sel").forEach(x=>x.classList.remove("sel"));g.el.classList.add("sel");ouvrirNoeud(g.id)}
+      return;
+    }
+    if(g.type==="fil"){
+      $$(".boite.cible").forEach(x=>x.classList.remove("cible")); const t=$("#fil-temp"); if(t) t.setAttribute("d","");
+      const sous=document.elementFromPoint(ev.clientX,ev.clientY), b=sous&&sous.closest("[data-b]");
+      if(b&&b.dataset.b!==g.source) POST("/api/noeud/lier",{source:g.source,cible:b.dataset.b}).then(j=>{if(j.erreur)toast(j.erreur);else toast("Flèche ajoutée");charger()});
+    }
+  };
+  toile.onwheel=ev=>{ev.preventDefault();
+    if(ev.ctrlKey||ev.metaKey){const r=toile.getBoundingClientRect(),cx=ev.clientX-r.left,cy=ev.clientY-r.top,z=Math.min(2,Math.max(.3,T.z*Math.exp(-ev.deltaY*.01)));T.x=cx-(cx-T.x)*z/T.z;T.y=cy-(cy-T.y)*z/T.z;T.z=z}
+    else{T.x-=ev.deltaX;T.y-=ev.deltaY}
+    appliquerT()};
+  toile.ondragover=ev=>ev.preventDefault();
+  toile.ondrop=ev=>{ev.preventDefault();const sid=ev.dataTransfer.getData("text/session");if(!sid)return;const m=versMonde(ev);poser(sid,m.x-BW/2,m.y-20)};
+  $$("[data-jeton]").forEach(j=>j.ondragstart=ev=>ev.dataTransfer.setData("text/session",j.dataset.jeton));
+  $$("[data-poser]").forEach(b=>b.onclick=()=>{const r=toile.getBoundingClientRect();poser(b.dataset.poser,(r.width/2-T.x)/T.z-BW/2,(r.height/2-T.y)/T.z-BH/2)});
+  $$("[data-zoom]").forEach(b=>b.onclick=()=>{const k=+b.dataset.zoom;T.z=k?Math.min(2,Math.max(.3,T.z*(k>0?1.2:1/1.2))):1;appliquerT()});
+  $("[data-ranger]").onclick=()=>Promise.all(E.noeuds.map(n=>POST("/api/noeud/placer",{id:n.id,x:null,y:null}).catch(()=>0))).then(()=>{T={x:40,y:76,z:1};appliquerT();charger()});
+  $("[data-vide]").onclick=boiteVide;
+  $("[data-modeles]").onclick=choisirModele;
+}
+function lancer(id,b){if(b){b.textContent="Lancement…";b.disabled=true}
+  POST("/api/noeud/lancer",{id}).then(j=>{toast(j.erreur?j.erreur:j.nouvelle?`Nouvelle session ${j.session} ouverte, le brief part dès qu'elle est prête`:`Brief envoyé à ${j.session}`);charger().then(()=>{if($("#inspect").classList.contains("on")&&SEL===id)ouvrirNoeud(id)})})}
+function poser(sid,x,y){POST("/api/noeud/depuis-session",{session:sid,x:Math.round(x),y:Math.round(y)}).then(j=>{if(j.erreur)toast(j.erreur);else{toast("Session posée sur la toile");SEL=j.id;charger()}})}
+function boiteVide(){
+  inspecter(`<h2>Nouvelle boîte</h2><form class="form" id="form" style="padding:12px 0 0">
+    <div><label>Titre</label><input name="titre" required placeholder="Faire la maquette d'accueil"></div>
+    <div><label>Projet (dossier de ~/Sites)</label><input name="projet" required list="lprojets"><datalist id="lprojets">${E.projets.map(p=>`<option value="${esc(p.projet)}">`).join("")}</datalist></div>
+    <div><label>Consigne donnée à la session</label><textarea name="consigne" required></textarea></div>
+    <div><label>Sortie attendue</label><input name="sortie" placeholder="maquette.html dans le dossier du projet"></div>
+    <div><label>Grille de contrôle (JSON) : fichier, contient, json, image, video, http, commande</label><textarea name="dod" style="min-height:44px;font-family:ui-monospace,Menlo,monospace;font-size:12px">[{"type":"fichier","chemin":"{livrable}","taille_min":1000}]</textarea></div>
+    <div><button class="btn prim">${ico("plus")}Créer la boîte</button></div></form>`);
+  $("#form").onsubmit=creer;
+}
+
+/* ---------- amélioration : le système relit ses échecs et ses leçons, propose ; Bertrand tranche ---------- */
+let AM=null;
+async function chargerAm(){try{AM=await (await fetch("/api/amelioration")).json()}catch(e){AM={erreur:true}} if(VUE==="amelio"){$("#vue").innerHTML=vueAmelio();brancherAm()}}
+const TYPES_P={regle:["bleu","Règle pour les briefs"],generale:["violet","Règle générale"],retrait:["","Retrait de leçon"],modele:["vert","Modèle de chantier"]};
+function vueAmelio(){
+  if(!AM){chargerAm();return '<div class="vide">Lecture…</div>'}
+  if(AM.erreur) return '<div class="vide">Indisponible.</div>';
+  const ar=AM.autoresearch, ch=ar.champion, ca=ar.candidat, note=x=>x.note==null?"—":x.note;
+  $("#sous").textContent=`${AM.propositions.length} proposition${AM.propositions.length>1?"s":""} · dernière analyse ${AM.derniere_analyse?age(AM.derniere_analyse):"jamais"}`;
+  return `<div class="grand-titre">Le système s'améliore</div><div class="resume">Une fois par jour, il relit ses échecs et ses leçons et propose. Rien ne change sans ton clic, sauf le brief : sa variante n'est gardée que si elle obtient une meilleure note. Appels à Claude : Haiku, sur ton forfait Max.</div>
+  <div class="actions" style="margin:-8px 0 6px"><button class="btn prim" data-analyser>Analyser maintenant</button></div>
+
+  <div class="section"><h2>Propositions</h2><span class="compte">${AM.propositions.length}</span></div>
+  <div class="groupe">${AM.propositions.map(p=>`<div class="cel" style="align-items:flex-start"><div class="corps">
+     <div style="display:flex;gap:6px;align-items:center">${badge(...TYPES_P[p.type])}<span class="t">${esc(p.titre)}</span></div>
+     ${p.type==="regle"||p.type==="generale"?`<textarea class="edit-p" data-texte="${p.id}" rows="2">${esc(p.texte)}</textarea>`:`<div class="s" style="white-space:normal;margin-top:4px">${esc(p.texte)}</div>`}
+     <div class="s2" style="white-space:normal;margin-top:3px">${esc(p.preuve)}</div></div>
+     <div class="fin" style="flex-direction:column;align-items:stretch"><button class="btn prim" data-decider="${p.id}" data-oui="1">${p.type==="retrait"?"Retirer":p.type==="modele"?"Garder":"Ajouter"}</button><button class="btn" data-decider="${p.id}">Refuser</button></div></div>`).join("")||'<div class="vide">Rien à trancher pour l\'instant.</div>'}</div>
+
+  <div class="section"><h2>Échecs des 7 derniers jours</h2><span class="compte">${AM.constats.reduce((s,f)=>s+f.n,0)}</span></div>
+  <div class="groupe">${AM.constats.map(f=>`<div class="cel"><div class="corps"><div class="t">${esc(f.cle)} <span class="pale" style="font-weight:400">· ${esc(f.type)}</span></div><div class="s">${esc(f.exemples[0]||"")}</div></div><div class="fin"><b style="color:var(--l1)">${f.n}×</b></div></div>`).join("")||'<div class="vide">Aucun échec.</div>'}</div>
+
+  <div class="section"><h2>Règles apprises en service</h2><span class="compte">${AM.regles.length}</span></div>
+  <div class="groupe">${AM.regles.map(r=>`<div class="cel">${badge(r.portee==="generale"?"violet":"bleu",r.portee==="generale"?"générale":"brief")}<div class="corps"><div class="s" style="white-space:normal;color:var(--l1)">${esc(r.texte)}</div></div><div class="fin"><button class="btn" data-retirer-r="${r.id}">Retirer</button></div></div>`).join("")||'<div class="vide">Aucune. Les règles acceptées entrent dans chaque brief envoyé aux sessions.</div>'}</div>
+
+  <div class="section"><h2>AutoResearch sur le brief</h2></div>
+  <div class="groupe"><div class="cel"><div class="corps"><div class="t">Brief en service <code>${ch.version}</code></div><div class="s">Note ${note(ch)} · ${ch.n} session${ch.n>1?"s":""} notée${ch.n>1?"s":""} sur ${ar.n_min} nécessaires</div></div>
+     ${ca?"":`<div class="fin"><button class="btn" data-ar-prop ${ch.suffisant?"":'data-forcer="1"'}>${ch.suffisant?"Proposer une variante":"Proposer une variante quand même"}</button></div>`}</div>
+   ${ca?`<div class="cel"><div class="corps"><div class="t">Variante à l'essai <code>${ca.version}</code></div><div class="s">Note ${note(ca)} · ${ca.n}/${ar.n_min} sessions · une session sur deux la reçoit ; gardée si elle bat le brief de ${ar.marge} points</div></div><div class="fin"><button class="btn" data-ar-voir>Voir</button><button class="btn" data-ar-stop>Arrêter</button></div></div>`:""}
+   <div class="cel"><div class="corps"><div class="s2" style="white-space:normal">La note (mesure.py, que la boucle ne peut pas modifier) : rapport valide du premier coup, et grille verte du premier coup. Une variante meilleure remplace le brief (commit Git), sinon elle est jetée.</div></div></div>
+   ${ar.historique.map(h=>`<div class="cel"><div class="corps"><div class="s">${esc(h.detail)}</div></div><div class="fin">${age(h.t)}</div></div>`).join("")}</div>
+  ${ca?`<pre id="ar-texte" style="display:none;white-space:pre-wrap;font:11.5px/1.5 ui-monospace,Menlo,monospace;background:var(--champ);border-radius:9px;padding:12px;margin-top:8px">${esc(ca.texte)}</pre>`:""}
+
+  <div class="section"><h2>Modèles de chantier</h2><span class="compte">${AM.modeles.length}</span></div>
+  <div class="groupe">${AM.modeles.map(m=>`<div class="cel"><div class="corps"><div class="t">${esc(m.nom)}</div><div class="s">${m.boites.map(esc).join(" → ")}</div></div><div class="fin">depuis ${esc(m.origine)}</div></div>`).join("")||'<div class="vide">Aucun. Un chantier de plusieurs boîtes entièrement terminé est proposé comme modèle ; tu peux aussi en enregistrer un depuis une boîte.</div>'}</div>`;
+}
+function brancherAm(){
+  const ap=p=>p.then(j=>{if(j&&j.erreur)toast(j.erreur);else toast("Fait");chargerAm()});
+  const a=$("[data-analyser]"); if(a) a.onclick=()=>{a.textContent="Analyse en cours…";a.disabled=true;ap(POST("/api/amelioration/analyser",{}))};
+  $$("[data-decider]").forEach(b=>b.onclick=()=>{const t=$(`[data-texte="${b.dataset.decider}"]`);ap(POST("/api/proposition",{id:+b.dataset.decider,accepter:!!b.dataset.oui,texte:t?t.value:null}))});
+  $$("[data-retirer-r]").forEach(b=>b.onclick=()=>ap(POST("/api/regle/retirer",{id:+b.dataset.retirerR})));
+  const pr=$("[data-ar-prop]"); if(pr) pr.onclick=()=>{pr.textContent="Claude rédige une variante…";pr.disabled=true;ap(POST("/api/autoresearch/proposer",{forcer:!!pr.dataset.forcer}))};
+  const st=$("[data-ar-stop]"); if(st) st.onclick=()=>ap(POST("/api/autoresearch/abandonner",{}));
+  const vo=$("[data-ar-voir]"); if(vo) vo.onclick=()=>{const t=$("#ar-texte");t.style.display=t.style.display==="none"?"block":"none"};
+}
+function choisirModele(){
+  fetch("/api/amelioration").then(r=>r.json()).then(d=>{AM=d;
+    inspecter(`<h2>Modèles de chantier</h2>${d.modeles.length?`<form class="form" id="form-m" style="padding:12px 0 0">
+      <div><label>Modèle</label><select name="id" style="width:100%;border:0;border-radius:8px;background:var(--champ);padding:7px 10px">${d.modeles.map(m=>`<option value="${m.id}">${esc(m.nom)} (${m.boites.length} boîtes)</option>`).join("")}</select></div>
+      <div><label>Sur quel projet (dossier de ~/Sites)</label><input name="projet" required list="lp-m"><datalist id="lp-m">${E.projets.map(p=>`<option value="${esc(p.projet)}">`).join("")}</datalist></div>
+      <div><button class="btn prim">Créer les boîtes</button></div></form>`:'<div class="pale" style="margin-top:10px">Aucun modèle encore. Ouvre une boîte reliée à d\'autres et clique « Enregistrer ce chantier comme modèle ».</div>'}`);
+    const f=$("#form-m"); if(f) f.onsubmit=e=>{e.preventDefault();const v=new FormData(f),t=$("#toile").getBoundingClientRect();
+      POST("/api/modele/instancier",{id:v.get("id"),projet:v.get("projet"),x:Math.round(-T.x/T.z+60),y:Math.round(-T.y/T.z+60)}).then(j=>{if(j.erreur)toast(j.erreur);else{toast(j.ids.length+" boîtes créées");fermer();charger()}})};
+  });
+}
+
+/* ---------- flux ---------- */
+function vueFlux(){
+  const actifs=E.noeuds.filter(n=>n.etat==="actif").length;
+  $("#sous").textContent=`${actifs} actif${actifs>1?"s":""} sur ${E.wip_max} permis`;
+  return `<div class="grand-titre">Flux et WIP</div><div class="resume">Au plus ${E.wip_max} nœuds actifs en même temps : un nœud de plus est refusé tant qu'un autre n'est pas terminé ou bloqué.</div>
+  <div class="flux">${Object.entries(NE).map(([k,[c,t]])=>{const L=E.noeuds.filter(n=>n.etat===k);return `<div class="colonne ${k==="actif"&&L.length>=E.wip_max?"plein":""}"><h3><span class="point" style="background:${COUL[c]}"></span>${t}<span class="c">${L.length}${k==="actif"?" / "+E.wip_max:""}</span></h3>${L.map(n=>`<div class="carte-n" data-n="${n.id}">${esc(n.titre)}<small>${esc(n.projet)} · ${age(n.depuis)}</small></div>`).join("")}</div>`}).join("")}</div>`;
+}
+
+/* ---------- mémoire ---------- */
+function vueMemoire(){
+  const P=E.projets.filter(p=>p.memoire).sort((a,b)=>b.memoire-a.memoire);
+  $("#sous").textContent=`${P.reduce((s,p)=>s+p.memoire,0)} apprentissages`;
+  return `<div class="grand-titre">Mémoire des projets</div><div class="resume">Les apprentissages durables extraits des rapports. Une nouvelle session les lit par <code>graphe.py memoire &lt;projet&gt;</code> ou dans le brief envoyé.</div>
+  <div class="groupe">${P.map(p=>`<div class="cel cliq" data-p="${esc(p.projet)}"><div class="corps"><div class="t">${esc(p.projet)}</div></div><div class="fin">${p.memoire} apprentissage${p.memoire>1?"s":""}</div></div>`).join("")||'<div class="vide">Vide pour l\'instant.</div>'}</div>`;
+}
+
+/* ---------- journal ---------- */
+function vueJournal(){
+  $("#sous").textContent=`${E.refus.length} rapport${E.refus.length>1?"s":""} refusé${E.refus.length>1?"s":""} récemment`;
+  const d=t=>new Date(t*1000).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  return `<div class="grand-titre">Journal</div><div class="resume">Rapports refusés (le message de correction part dans la session), transitions du graphe, contrôles.</div>
+  <div class="section"><h2>Rapports refusés</h2><span class="compte">${E.refus.length}</span></div>
+  <div class="groupe">${E.refus.map(r=>`<div class="cel cliq" data-p="${esc(r.projet)}">${badge("rouge","Refusé")}<div class="corps"><div class="t">${esc(r.projet||"?")}</div>${r.erreurs.map(e=>`<div class="s">${esc(e)}</div>`).join("")}</div><div class="fin">${r.source} · ${age(r.t)}</div></div>`).join("")||'<div class="vide">Aucun.</div>'}</div>
+  <div class="section"><h2>Événements</h2></div>
+  <div class="groupe">${E.evenements.map(e=>`<div class="cel"><div class="corps"><div class="t">${esc(e.objet)} <span class="pale" style="font-weight:400">· ${esc(e.quoi.replace(/_/g," "))}</span></div><div class="s">${esc(e.detail)}</div></div><div class="fin">${d(e.t)}</div></div>`).join("")}</div>`;
+}
+
+/* ---------- inspecteur ---------- */
+function inspecter(html){$("#inspect").innerHTML=`<div style="display:flex;justify-content:flex-end;margin:-6px -6px 0 0"><button class="btn" style="background:none" onclick="fermer()">${ico("fermer")}</button></div>`+html;$("#inspect").classList.add("on")}
+function fermer(){$("#inspect").classList.remove("on")}
+async function ouvrirProjet(p){
+  const d=await (await fetch("/api/projet?nom="+encodeURIComponent(p))).json();
+  const ses=(E.projets.find(x=>x.projet===p)||{}).sessions||[];
+  inspecter(`<h2>${esc(p)}</h2>
+   <div class="actions">${ses.map(s=>`<button class="btn" data-brief="${s.pid}">Envoyer la mémoire à ${esc(s.nom)}</button>`).join("")||'<span class="pale">Aucune session ouverte sur ce projet.</span>'}</div>
+   <dl><dt>MÉMOIRE · ${d.memoire.length}</dt><dd>${d.memoire.map(m=>`<div class="mini">${badge("",m.type)} ${esc(m.texte)}</div>`).join("")||'<span class="pale">Vide.</span>'}</dd>
+   ${Object.keys(d.scratch).length?`<dt>SCRATCHPAD</dt><dd><pre>${esc(Object.entries(d.scratch).map(([k,v])=>k+" = "+JSON.stringify(v)).join("\n"))}</pre></dd>`:""}
+   <dt>HISTORIQUE DES RAPPORTS · ${d.historique.length}</dt><dd>${d.historique.map(r=>`<div class="mini"><div style="display:flex;gap:6px;align-items:center">${r.valide?badge(RAP[r.etat][0],RAP[r.etat][1]):badge("rouge","Refusé")}${r.valide&&r.etat==="livré"?badge(r.verifie?"vert":"violet",r.verifie?"vérifié":"non vérifié"):""}<span class="pale" style="margin-left:auto;font-size:11px">n° ${r.id} · ${age(r.t)}</span></div>
+     ${r.valide?`<div style="margin-top:5px">${esc(r.corps.resume)}</div>${r.corps.verifie.preuve?`<div class="pale" style="margin-top:3px">Preuve : ${esc(r.corps.verifie.preuve)}</div>`:""}${r.corps.livrable?`<div style="margin-top:3px"><code>${esc(r.corps.livrable.chemin)}</code></div>`:""}<div class="pale" style="margin-top:3px">Suite : ${esc(r.corps.prochaine_etape)}</div>`:`<div style="color:var(--rouge);margin-top:4px">${r.erreurs.map(esc).join("<br>")}</div>`}</div>`).join("")||'<span class="pale">Aucun.</span>'}</dd></dl>`);
+  $$("[data-brief]").forEach(b=>b.onclick=()=>POST("/api/envoyer-brief",{pid:+b.dataset.brief,projet:p}).then(j=>toast(j.ok?"Envoyé à la session":(j.erreur||"Échec"))));
+}
+async function ouvrirNoeud(id){
+  const n=E.noeuds.find(x=>x.id===id), br=await (await fetch("/api/brief?noeud="+encodeURIComponent(id))).json();
+  const ses=(E.projets.find(x=>x.projet===n.projet)||{}).sessions||[], ctl=n.controle;
+  const cibles={en_attente:["pret","bloque"],pret:["actif","bloque"],actif:["a_valider","bloque","pret"],a_valider:["actif","bloque"],bloque:["pret","actif"],termine:["actif"]}[n.etat];
+  inspecter(`<h2>${esc(n.titre)}</h2><div style="display:flex;gap:6px;align-items:center;margin-top:6px">${badge(...NE[n.etat])}<span class="pale">${esc(n.projet)} · <code>${n.id}</code></span></div>
+   <dl><dt>QUAND SES ENTRÉES SONT TERMINÉES</dt><dd><div class="segment"><button class="${n.enchainer==="auto"?"on":""}" data-mode="auto">Lancer seule</button><button class="${n.enchainer!=="auto"?"on":""}" data-mode="demander">Me demander</button></div>
+     <div class="pale" style="font-size:12px;margin-top:4px">${n.enchainer==="auto"?"Dès que tout ce qu'elle attend est vérifié, son brief part dans sa session (ou une session neuve s'ouvre).":"Elle passe en « Prêt » et attend ton clic sur Lancer."}</div></dd></dl>
+   <div class="actions">${n.etat==="pret"||n.etat==="actif"||n.etat==="bloque"?`<button class="btn prim" data-lancer-i>${n.etat==="pret"?"Lancer maintenant":"Relancer dans une session"}</button>`:""}${n.etat==="a_valider"?'<button class="btn prim" data-verif>Lancer la grille</button>':""}${cibles.map(c=>`<button class="btn" data-et="${c}">→ ${NE[c][1]}</button>`).join("")}<button class="btn" data-suppr style="color:var(--rouge)">Supprimer</button></div>
+   <dl><dt>SESSION RATTACHÉE</dt><dd><select id="attache" style="width:100%;border:0;border-radius:8px;background:var(--champ);padding:6px 8px"><option value="">Aucune</option>${E.sessions.map(s=>`<option value="${s.session}" ${s.session===n.session_id?"selected":""}>${esc(s.projet)} · ${esc(s.nom)} (${esc((SE[s.etat]||["",s.etat])[1])})</option>`).join("")}</select></dd></dl>
+   ${ses.length?`<div class="actions">${ses.map(s=>`<button class="btn" data-brief="${s.pid}">Confier à ${esc(s.nom)}</button>`).join("")}</div>`:""}
+   <dl><dt>LIVRABLE</dt><dd>${n.livrable?`<code>${esc(n.livrable)}</code>`:'<span class="pale">Pas encore.</span>'}</dd>
+   <dt>GRILLE DE CONTRÔLE${ctl?" · "+ctl.bilan+" · "+age(ctl.t):""}</dt><dd>${(ctl?ctl.res:n.dod.map(d=>({type:d.type,ok:null,detail:JSON.stringify(d)}))).map(x=>`<div class="mini">${badge(x.ok===true?"vert":x.ok===false?"rouge":"",x.ok===true?"ok":x.ok===false?"échec":x.type)} ${esc(x.detail)}</div>`).join("")||'<span class="pale">Aucun contrôle : le nœud ne pourra pas être validé.</span>'}</dd>
+   ${n.entrees.length||E.noeuds.some(x=>x.entrees.includes(n.id))?`<dt>MODÈLE</dt><dd><div style="display:flex;gap:6px"><input id="nom-modele" placeholder="Refonte Shopify" style="flex:1;border:0;border-radius:8px;background:var(--champ);padding:6px 8px"><button class="btn" data-enreg-m>Enregistrer ce chantier</button></div></dd>`:""}
+   <dt>BRIEF DONNÉ À LA SESSION</dt><dd><pre>${esc(br.texte||br.erreur)}</pre></dd></dl>`);
+  const ap=p=>p.then(j=>{if(j.erreur)toast(j.erreur);else{toast("Fait");charger().then(()=>ouvrirNoeud(id))}});
+  $$("[data-et]").forEach(b=>b.onclick=()=>ap(POST("/api/noeud/etat",{id,cible:b.dataset.et})));
+  $$("[data-mode]").forEach(b=>b.onclick=()=>ap(POST("/api/noeud/enchainer",{id,mode:b.dataset.mode})));
+  const li=$("[data-lancer-i]"); if(li) li.onclick=()=>lancer(id,li);
+  const em=$("[data-enreg-m]"); if(em) em.onclick=()=>{const nom=$("#nom-modele").value.trim();if(!nom)return toast("Donne un nom au modèle");
+    POST("/api/modele/enregistrer",{noeud:id,nom}).then(j=>toast(j.erreur||`Modèle « ${j.nom} » enregistré (${j.boites.length} boîtes)`))};
+  $("#attache").onchange=e=>ap(POST("/api/noeud/attacher",{id,session:e.target.value}));
+  const v=$("[data-verif]"); if(v) v.onclick=()=>{v.textContent="Contrôle…";ap(POST("/api/noeud/verifier",{id}))};
+  $("[data-suppr]").onclick=()=>POST("/api/noeud/supprimer",{id}).then(j=>{if(j.erreur)toast(j.erreur);else{fermer();charger()}});
+  $$("[data-brief]").forEach(b=>b.onclick=()=>POST("/api/envoyer-brief",{pid:+b.dataset.brief,noeud:id}).then(j=>{toast(j.ok?"Confié à la session":(j.erreur||"Échec"));charger()}));
+}
+function creer(e){
+  e.preventDefault(); const f=new FormData(e.target); let dod;
+  try{dod=JSON.parse(f.get("dod")||"[]")}catch(x){return toast("Grille : JSON invalide")}
+  const t=$("#toile"), r=t?t.getBoundingClientRect():{width:600,height:400};
+  POST("/api/noeud",{titre:f.get("titre"),projet:f.get("projet"),consigne:f.get("consigne"),entrees:(f.get("entrees")||"").split(",").map(s=>s.trim()).filter(Boolean),sortie:f.get("sortie")||"",dod,
+    x:Math.round((r.width/2-T.x)/T.z-BW/2),y:Math.round((r.height/2-T.y)/T.z-BH/2)})
+    .then(j=>{if(j.erreur)toast(j.erreur);else{toast("Boîte créée");SEL=j.id;fermer();charger()}});
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fermer()});
+charger(); setInterval(()=>{if(!GESTE&&!document.activeElement||!["INPUT","TEXTAREA"].includes(document.activeElement.tagName))charger()},10000);
+</script>
+</body>
+</html>
